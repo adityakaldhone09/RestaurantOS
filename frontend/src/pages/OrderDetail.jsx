@@ -9,7 +9,6 @@ import {
   Clock, 
   ChefHat, 
   DollarSign, 
-  Sparkles,
   UtensilsCrossed,
   Receipt,
   FileCheck

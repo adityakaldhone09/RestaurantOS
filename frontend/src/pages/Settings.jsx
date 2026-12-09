@@ -8,7 +8,6 @@ import {
   Receipt, 
   Moon, 
   Sun, 
-  Sparkles,
   CheckCircle2,
   ShieldAlert
 } from 'lucide-react';
@@ -220,8 +219,8 @@ const Settings = () => {
         <Card className="rounded-2xl border-[#EADFE8] dark:border-[#3D2C42] bg-white dark:bg-[#231826] shadow-sm">
           <CardHeader className="border-b border-[#EADFE8] dark:border-[#3D2C42] pb-4">
             <CardTitle className="text-base font-bold text-[#242026] dark:text-[#F9F4F8] flex items-center gap-2">
-              <Sparkles size={18} className="text-[#E7B0DE]" />
-              Appearance & Themes
+              <Sun size={18} className="text-[#FF5A0A]" />
+              Appearance &amp; Themes
             </CardTitle>
             <CardDescription className="text-xs text-[#817985] dark:text-[#B4A9B8]">
               Switch between Light Mode (Warm Ivory) and Dark Mode (Plum Charcoal).

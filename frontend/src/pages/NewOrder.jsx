@@ -10,7 +10,6 @@ import {
   UtensilsCrossed, 
   Clock, 
   Check, 
-  Sparkles,
   ArrowLeft,
   MessageSquare,
   FileText

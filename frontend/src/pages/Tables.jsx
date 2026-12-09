@@ -8,7 +8,6 @@ import {
   MapPin, 
   CheckCircle2, 
   Clock, 
-  Sparkles, 
   UtensilsCrossed, 
   MoreVertical, 
   Trash2,

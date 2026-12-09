@@ -10,7 +10,6 @@ import {
   Bell, 
   Volume2, 
   VolumeX,
-  Sparkles,
   ArrowRight
 } from 'lucide-react';
 import { Button } from '../components/ui/button';

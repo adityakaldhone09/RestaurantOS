@@ -12,8 +12,7 @@ import {
   PlusCircle,
   ChevronLeft,
   ChevronRight,
-  LogOut,
-  Sparkles
+  LogOut
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Badge } from './ui/badge';

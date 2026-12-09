@@ -11,8 +11,7 @@ import {
   Phone, 
   Calendar, 
   Trash2,
-  RefreshCw,
-  Sparkles
+  RefreshCw
 } from 'lucide-react';
 import { Card, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';

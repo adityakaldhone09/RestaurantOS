@@ -9,7 +9,6 @@ import {
   Clock, 
   UtensilsCrossed, 
   Filter, 
-  Sparkles,
   CheckCircle2,
   XCircle,
   RefreshCw
