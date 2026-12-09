@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { 
@@ -7,11 +8,9 @@ import {
   Bell, 
   Moon, 
   Sun, 
-  Search, 
   Menu as MenuIcon, 
   Store,
   Clock,
-  Sparkles,
   CheckCircle2,
   AlertTriangle,
   ShoppingBag
@@ -46,12 +45,58 @@ const Navbar = ({ onOpenMobileMenu }) => {
   const location = useLocation();
 
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [unreadNotifications, setUnreadNotifications] = useState(2);
+  const [alerts, setAlerts] = useState([]);
+  const [dismissedCount, setDismissedCount] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 30000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadAlerts = async () => {
+      try {
+        const [ordersRes, invRes] = await Promise.all([
+          axios.get(`${import.meta.env.VITE_API_URL}/orders`).catch(() => ({ data: { data: [] } })),
+          axios.get(`${import.meta.env.VITE_API_URL}/inventory`).catch(() => ({ data: { data: [] } })),
+        ]);
+        if (!active) return;
+
+        const liveOrders = (ordersRes.data?.data || [])
+          .filter((o) => ['New', 'Confirmed', 'Preparing', 'Ready'].includes(o.status))
+          .slice(0, 3)
+          .map((o) => ({
+            id: `order-${o._id}`,
+            type: 'order',
+            title: `Order ${o.orderId} ${o.status}`,
+            detail: `Table ${o.table?.tableNumber || '?'} · ${o.items?.length || 0} item(s)`,
+            to: `/orders/${o._id}`,
+          }));
+
+        const lowStock = (invRes.data?.data || [])
+          .filter((i) => i.currentQuantity <= i.minimumStockLevel)
+          .slice(0, 3)
+          .map((i) => ({
+            id: `inv-${i._id}`,
+            type: 'stock',
+            title: `Low Stock: ${i.name}`,
+            detail: `Current: ${i.currentQuantity} ${i.unit} (Min: ${i.minimumStockLevel} ${i.unit})`,
+            to: '/inventory',
+          }));
+
+        setAlerts([...liveOrders, ...lowStock]);
+      } catch {
+        // Silently keep empty alerts on error
+      }
+    };
+    loadAlerts();
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
+
+  const unreadNotifications = dismissedCount ? 0 : alerts.length;
 
   const pathKey = location.pathname.split('/')[1] || 'dashboard';
   const pageInfo = pageTitles[pathKey] || { title: pathKey.charAt(0).toUpperCase() + pathKey.slice(1), subtitle: 'Management portal' };
@@ -104,6 +149,7 @@ const Navbar = ({ onOpenMobileMenu }) => {
           variant="outline"
           size="icon"
           onClick={toggleTheme}
+          aria-label={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
           className="w-9 h-9 rounded-xl border-[#EADFE8] dark:border-[#3D2C42] bg-white dark:bg-[#231826] hover:bg-[#F9EAF5] dark:hover:bg-[#2E1E33] text-[#400849] dark:text-[#E7B0DE] transition-all"
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
         >
@@ -116,6 +162,7 @@ const Navbar = ({ onOpenMobileMenu }) => {
             <Button
               variant="outline"
               size="icon"
+              aria-label={`Operational alerts (${unreadNotifications})`}
               className="w-9 h-9 rounded-xl border-[#EADFE8] dark:border-[#3D2C42] bg-white dark:bg-[#231826] hover:bg-[#F9EAF5] dark:hover:bg-[#2E1E33] text-[#242026] dark:text-[#F9F4F8] relative transition-all"
             >
               <Bell size={18} />
@@ -129,39 +176,48 @@ const Navbar = ({ onOpenMobileMenu }) => {
           <DropdownMenuContent align="end" className="w-80 p-2 bg-white dark:bg-[#231826] border-[#EADFE8] dark:border-[#3D2C42] shadow-xl rounded-2xl">
             <div className="flex items-center justify-between px-3 py-2 border-b border-[#EADFE8] dark:border-[#3D2C42]">
               <span className="font-bold text-sm text-[#242026] dark:text-[#F9F4F8]">Live Alerts</span>
-              <button 
-                onClick={() => setUnreadNotifications(0)}
-                className="text-[11px] text-[#FF5A0A] font-semibold hover:underline"
-              >
-                Mark all read
-              </button>
+              {alerts.length > 0 && (
+                <button 
+                  onClick={() => setDismissedCount(true)}
+                  className="text-[11px] text-[#FF5A0A] font-semibold hover:underline"
+                >
+                  Mark all read
+                </button>
+              )}
             </div>
-            <div className="py-2 space-y-1 text-xs">
-              <div className="p-2.5 rounded-xl bg-[#F9EAF5]/60 dark:bg-[#2E1E33]/60 flex items-start gap-2.5">
-                <div className="w-6 h-6 rounded-lg bg-[#FF5A0A]/15 text-[#FF5A0A] flex items-center justify-center shrink-0 mt-0.5">
-                  <ShoppingBag size={14} />
+            <div className="py-2 space-y-1 text-xs max-h-64 overflow-y-auto">
+              {alerts.length === 0 ? (
+                <div className="p-4 text-center text-[#817985] dark:text-[#B4A9B8] flex flex-col items-center gap-1.5">
+                  <CheckCircle2 size={18} className="text-emerald-500" />
+                  <span>All operations running smoothly</span>
                 </div>
-                <div className="flex-1">
-                  <p className="font-semibold text-[#242026] dark:text-[#F9F4F8]">Order ORD-1001 Preparing</p>
-                  <p className="text-[11px] text-[#817985] dark:text-[#B4A9B8]">Table 2 · 2 items in kitchen</p>
-                  <span className="text-[10px] text-[#817985] font-mono mt-1 block">5m ago</span>
-                </div>
-              </div>
-
-              <div className="p-2.5 rounded-xl hover:bg-[#F9EAF5]/30 dark:hover:bg-[#2E1E33]/30 flex items-start gap-2.5">
-                <div className="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 mt-0.5">
-                  <AlertTriangle size={14} />
-                </div>
-                <div className="flex-1">
-                  <p className="font-semibold text-[#242026] dark:text-[#F9F4F8]">Low Stock Alert: Atlantic Salmon</p>
-                  <p className="text-[11px] text-[#817985] dark:text-[#B4A9B8]">Current: 8 kg (Min: 10 kg)</p>
-                  <span className="text-[10px] text-[#817985] font-mono mt-1 block">15m ago</span>
-                </div>
-              </div>
+              ) : (
+                alerts.map((alert) => (
+                  <Link
+                    key={alert.id}
+                    to={alert.to}
+                    className="p-2.5 rounded-xl hover:bg-[#F9EAF5]/50 dark:hover:bg-[#2E1E33]/50 flex items-start gap-2.5 transition-colors"
+                  >
+                    <div
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                        alert.type === 'order'
+                          ? 'bg-[#FF5A0A]/15 text-[#FF5A0A]'
+                          : 'bg-amber-500/15 text-amber-500'
+                      }`}
+                    >
+                      {alert.type === 'order' ? <ShoppingBag size={14} /> : <AlertTriangle size={14} />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-[#242026] dark:text-[#F9F4F8] truncate">{alert.title}</p>
+                      <p className="text-[11px] text-[#817985] dark:text-[#B4A9B8] truncate">{alert.detail}</p>
+                    </div>
+                  </Link>
+                ))
+              )}
             </div>
             <DropdownMenuSeparator className="bg-[#EADFE8] dark:bg-[#3D2C42]" />
             <Link to="/orders" className="block text-center py-1.5 text-xs font-semibold text-[#400849] dark:text-[#E7B0DE] hover:underline">
-              View All Operations →
+              View All Operations
             </Link>
           </DropdownMenuContent>
         </DropdownMenu>
